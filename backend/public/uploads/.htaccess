@@ -1,0 +1,5 @@
+# Uploaded files are only ever served as files, never run.
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php\d?|phtml|phar|cgi|pl|py|sh)$">
+    Require all denied
+</FilesMatch>
