@@ -1,0 +1,8 @@
+# Editor settings
+.vscode/
+
+# Raw source photos (not used by the site)
+image replace/
+
+Thumbs.db
+.DS_Store
