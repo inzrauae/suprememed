@@ -2,7 +2,7 @@
 
 The Supra site with a database, a working quote form and an admin panel at `/admin`. Laravel 13, PHP 8.3+.
 
-- **Deploying:** see [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)
+- **Deploying:** from GitHub with the cPanel Terminal, see [DEPLOY-GITHUB.md](DEPLOY-GITHUB.md); by zip upload, see [DEPLOY-CPANEL.md](DEPLOY-CPANEL.md)
 - **Public pages:** `resources/views/pages`, shared header and footer in `resources/views/layouts/site.blade.php`
 - **Admin:** `app/Http/Controllers/Admin`, `resources/views/admin`
 - **Industry kits and the selection table:** the `kits` list in `config/supra.php`
