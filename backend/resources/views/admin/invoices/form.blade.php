@@ -27,6 +27,7 @@
   <section class="panel">
     <h2>Terms</h2>
     <div class="grid2">
+      <x-field name="invoice_number" label="Invoice number" :value="$invoice->invoice_number" maxlength="60" placeholder="For example: 26DEC_SMP_000027" :hint="$invoice->exists ? 'Leave blank to keep the current number.' : 'Leave blank to number it automatically.'" />
       <x-field name="issued_on" label="Date of invoice" type="date" :value="$invoice->issued_on->format('Y-m-d')" required />
       <x-field name="delivery_on" label="Date of delivery" type="date" :value="$invoice->delivery_on?->format('Y-m-d')" />
       <x-field name="po_number" label="P.O. number" :value="$invoice->po_number" maxlength="100" />

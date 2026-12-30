@@ -45,4 +45,30 @@ class InvoiceTest extends TestCase
         $this->post('/admin/invoices', array_replace($data, ['items' => []]))->assertSessionHasErrors('items');
         $this->delete('/admin/invoices/'.$invoice->id)->assertForbidden();
     }
+
+    public function test_invoice_number_can_be_typed_or_left_automatic(): void
+    {
+        $this->actingAs(User::factory()->staff()->create());
+        $data = ['issued_on' => '2026-12-26', 'customer_name' => 'Buyer', 'currency' => 'LKR', 'vat_rate' => 0,
+            'items' => [['description' => 'Caps', 'qty' => 1, 'price' => 1]]];
+        $prefix = strtoupper(now()->format('yM')).'_SMP_';
+        $this->get('/admin/invoices/create')->assertOk()->assertSee('name="invoice_number"', false);
+
+        $this->post('/admin/invoices', $data + ['invoice_number' => $prefix.'000002'])->assertSessionHasNoErrors();
+        $typed = Invoice::sole();
+        $this->get("/admin/invoices/$typed->id")->assertSee($prefix.'000002');
+        $this->post('/admin/invoices', $data + ['invoice_number' => $prefix.'000002'])->assertSessionHasErrors('invoice_number');
+
+        // The automatic number steps over the one typed above.
+        $this->post('/admin/invoices', $data + ['invoice_number' => ''])->assertSessionHasNoErrors();
+        $automatic = Invoice::latest('id')->first();
+        $this->assertSame($prefix.'000003', $automatic->number());
+
+        $this->put("/admin/invoices/$typed->id", $data + ['invoice_number' => 'ABC/77'])->assertSessionHasNoErrors();
+        $this->assertSame('ABC/77', $typed->fresh()->number());
+        $this->put("/admin/invoices/$typed->id", $data + ['invoice_number' => 'ABC/77'])->assertSessionHasNoErrors();
+        $this->put("/admin/invoices/$typed->id", $data + ['invoice_number' => ''])->assertSessionHasNoErrors();
+        $this->assertSame('ABC/77', $typed->fresh()->number());
+        $this->put("/admin/invoices/$typed->id", $data + ['invoice_number' => $automatic->number()])->assertSessionHasErrors('invoice_number');
+    }
 }

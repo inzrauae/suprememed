@@ -59,7 +59,7 @@ class InvoiceController extends Controller
 
     public function update(Request $request, Invoice $invoice)
     {
-        $invoice->update($this->validated($request));
+        $invoice->update($this->validated($request, $invoice));
 
         return redirect()->route('admin.invoices.show', $invoice)->with('status', 'Invoice saved.');
     }
@@ -71,11 +71,12 @@ class InvoiceController extends Controller
         return redirect()->route('admin.invoices.index')->with('status', $invoice->number().' deleted.');
     }
 
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Invoice $invoice = null): array
     {
         // Removed rows leave gaps; renumber so error messages name the right line.
         $request->merge(['items' => array_values((array) $request->input('items'))]);
         $data = $request->validate([
+            'invoice_number' => ['nullable', 'string', 'max:60', Rule::unique('invoices')->ignore($invoice)],
             'issued_on' => ['required', 'date'],
             'delivery_on' => ['nullable', 'date'],
             'po_number' => ['nullable', 'string', 'max:100'],
@@ -95,6 +96,7 @@ class InvoiceController extends Controller
             'items.*.qty' => ['required', 'integer', 'min:1', 'max:100000000'],
             'items.*.price' => ['required', 'numeric', 'min:0', 'max:10000000', 'decimal:0,2'],
         ], [
+            'invoice_number.unique' => 'Another invoice already uses this number.',
             'items.required' => 'Add at least one item.',
             'items.*.description.required' => 'Item :position needs a description.',
             'items.*.qty.*' => 'Item :position needs a whole-number quantity of 1 or more.',
@@ -103,6 +105,11 @@ class InvoiceController extends Controller
         $data['items'] = array_values(array_map(fn ($i) => [
             'description' => $i['description'], 'pack' => $i['pack'] ?? '', 'qty' => (int) $i['qty'], 'price' => (float) $i['price'],
         ], $data['items']));
+
+        // Left blank: a new invoice is numbered automatically, an existing one keeps its number.
+        if (blank($data['invoice_number'] ?? null)) {
+            unset($data['invoice_number']);
+        }
 
         return $data;
     }

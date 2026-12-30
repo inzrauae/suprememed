@@ -12,7 +12,7 @@ class Invoice extends Model
     public const CURRENCIES = ['LKR' => 'Rs.', 'USD' => 'US$'];
 
     protected $fillable = [
-        'issued_on', 'delivery_on', 'po_number', 'place_of_supply', 'customer_name', 'customer_tin', 'customer_address', 'customer_phone',
+        'invoice_number', 'issued_on', 'delivery_on', 'po_number', 'place_of_supply', 'customer_name', 'customer_tin', 'customer_address', 'customer_phone',
         'currency', 'items', 'vat_rate', 'payment_terms', 'delivery', 'notes',
     ];
 
@@ -33,10 +33,31 @@ class Invoice extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** Same pattern as the company's tax invoice numbers, for example 26DEC_SMP_000027. */
+    /** An invoice saved without a typed number gets an automatic one. */
+    protected static function booted(): void
+    {
+        static::created(function (Invoice $invoice) {
+            if (! $invoice->invoice_number) {
+                $invoice->invoice_number = $invoice->automaticNumber();
+                $invoice->saveQuietly();
+            }
+        });
+    }
+
     public function number(): string
     {
-        return strtoupper($this->created_at->format('yM')).'_SMP_'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+        return (string) $this->invoice_number;
+    }
+
+    /** Same pattern as the company's tax invoice numbers, for example 26DEC_SMP_000027; skips numbers already typed in. */
+    private function automaticNumber(): string
+    {
+        $next = $this->id;
+        do {
+            $number = strtoupper($this->created_at->format('yM')).'_SMP_'.str_pad((string) $next++, 6, '0', STR_PAD_LEFT);
+        } while (static::where('invoice_number', $number)->exists());
+
+        return $number;
     }
 
     // Money is added up in whole cents so totals never drift.
